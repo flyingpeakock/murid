@@ -385,10 +385,27 @@ def test_concurrent_import_is_rejected_before_copy(work):
 
 def _hold_import_lock(path, connection):
     """Keep a lock in a separate process until released or terminated by the test."""
-    with import_lock(path):
-        connection.send("locked")
-        connection.recv()
-    connection.close()
+    with connection:
+        connection.send("started")
+        with import_lock(path):
+            connection.send("locked")
+            connection.recv()
+
+
+def _expect_import_worker_message(connection, process, expected, phase, timeout):
+    assert connection.poll(timeout), (
+        f"Import lock worker (pid {process.pid}) timed out after {timeout}s "
+        f"while {phase} (exit code {process.exitcode})"
+    )
+    try:
+        message = connection.recv()
+    except EOFError:
+        process.join(timeout=1)
+        pytest.fail(
+            f"Import lock worker (pid {process.pid}) closed its pipe while {phase} "
+            f"(exit code {process.exitcode})"
+        )
+    assert message == expected, f"Unexpected import lock worker message while {phase}: {message!r}"
 
 
 @pytest.mark.parametrize("crash", [False, True])
@@ -400,8 +417,9 @@ def test_import_lock_contends_across_processes_and_recovers(tmp_path, crash):
     process.start()
     child.close()
     try:
-        assert parent.poll(5), "Importer did not acquire its lock"
-        assert parent.recv() == "locked"
+        # Spawn imports this test module and its dependencies before calling the worker.
+        _expect_import_worker_message(parent, process, "started", "starting", timeout=30)
+        _expect_import_worker_message(parent, process, "locked", "acquiring the lock", timeout=5)
         with pytest.raises(LibraryError, match="already active"):
             with import_lock(path):
                 pytest.fail("Concurrent import entered its critical section")
