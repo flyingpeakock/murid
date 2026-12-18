@@ -229,7 +229,8 @@ class AudiobookStore:
 
     def save(self, manifest: dict) -> None:
         """A journal survives interrupted copies and delayed or failed scans."""
-        write_json(self.staging / (manifest["key"] + ".json"), manifest)
+        # Manual imports and the service may run as different users sharing staging access.
+        write_json(self.staging / (manifest["key"] + ".json"), manifest, mode=0o640)
 
     @staticmethod
     def _marker(manifest: dict) -> dict:

@@ -190,7 +190,9 @@ Audiobookshelf scanned roots, including bind-mount aliases. If `library_path` it
 point, its default sibling may be on a different filesystem; set `staging_path`
 explicitly on the shared volume. Audiobookshelf needs read/traverse permissions
 on the destination and its parent directories. Keep the staging directory private
-to Murid.
+to Murid. When manual imports and the service run as different users, configure
+shared group ownership or default ACLs on the staging directory so both can read
+journals and acquire locks, and replace staging files.
 
 If a scan times out or fails, retry the import; a delayed scan does not require
 another copy. Keep staging journals, partial folders, and destination

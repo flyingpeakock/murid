@@ -82,6 +82,7 @@ def test_complete_audio_copy_preserves_source_tracks_sidecars_and_metadata(work)
     backend.client.scan_library.assert_called_once()
     assert backend.client.verify_import.call_count == 2
     if os.name != "nt":
+        assert store._journal(book).stat().st_mode & 0o777 == 0o640
         assert target.stat().st_mode & 0o777 == 0o755
         assert (target / "01.mp3").stat().st_mode & 0o777 == 0o644
         assert (target / "metadata.json").stat().st_mode & 0o777 == 0o644
