@@ -170,7 +170,8 @@ Dune/                        # Or one complete book folder
     01.mp3
 ```
 
-Use one M4B file, or a title-matched folder of numbered or book-named M4B/MP3
+Use one M4B file, including a download folder containing a single M4B and
+optional sidecars, or a title-matched folder of numbered or book-named M4B/MP3
 tracks. A single MP3 must be inside its own title-matched folder. For folders with
 multiple M4Bs, every filename must match the requested book title. One level of disc folders named `CD1`, `Disc 2`, or
 `Disk 003` (one to three digits, case insensitive) is supported; filenames and

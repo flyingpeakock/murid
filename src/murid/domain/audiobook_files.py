@@ -157,18 +157,16 @@ def select_audiobook(
                 "select one complete book"
             )
     metadata_title = _metadata_title(root, book, matcher)
-    named = _matches_title(book, root.name, matcher) or (
-        isinstance(metadata_title, str) and _matches_title(book, metadata_title, matcher)
-    )
-    named = named or (
-        len(audio) == 1
-        and audio[0].suffix.lower() == ".m4b"
-        and _matches_title(book, audio[0].stem, matcher)
-    )
-    if not named or any(
-        not re.match(r"^(?:(?:track|chapter)[ _-]*)?\d+(?:\b|[_-])", p.stem, re.IGNORECASE)
-        and not _matches_title(book, p.stem, matcher)
-        for p in audio
+    # A sole M4B is a complete-book candidate, just like a standalone M4B.
+    # The torrent has already been selected for the requested work.
+    single_m4b = len(audio) == 1 and audio[0].suffix.lower() == ".m4b"
+    if not single_m4b and (
+        not (_matches_title(book, root.name, matcher) or metadata_title)
+        or any(
+            not re.match(r"^(?:(?:track|chapter)[ _-]*)?\d+(?:\b|[_-])", p.stem, re.IGNORECASE)
+            and not _matches_title(book, p.stem, matcher)
+            for p in audio
+        )
     ):
         raise AudiobookSelectionError(
             "Ambiguous audio pack: use one title-matched book folder with numbered "

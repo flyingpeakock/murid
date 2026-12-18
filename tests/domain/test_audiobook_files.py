@@ -52,6 +52,43 @@ def test_author_and_format_decoration_still_matches_as_fallback(tmp_path):
 
 
 @pytest.mark.parametrize(
+    "title,author,folder,stem,cue",
+    [
+        (
+            "Homegoing",
+            "Yaa Gyasi",
+            "Yaa Gyasi - Homegoing - 2016 - 62 kbps",
+            "Yaa Gyasi - Homegoing - 2016 - 62 kbps",
+            False,
+        ),
+        (
+            "An Inheritance of Magic",
+            "Benedict Jacka",
+            "Benedict Jacka - An Inheritance of Magic An Inheritance of Magic, Book 1",
+            "An Inheritance of Magic An Inheritance of Magic, Book 1",
+            True,
+        ),
+    ],
+)
+def test_single_m4b_torrent_with_companion_files(tmp_path, title, author, folder, stem, cue):
+    root = tmp_path / folder
+    root.mkdir()
+    (root / f"{stem}.m4b").write_bytes(b"complete audiobook")
+    (root / f"{stem}.pdf").write_bytes(b"companion document")
+    (root / "cover.jpg").write_bytes(b"cover")
+    if cue:
+        (root / f"{stem}.cue").write_text("chapter index")
+    book = Book(title, [author], 42, [], "hardcover")
+
+    selection = select_audiobook(book, str(root), BookMatcher(), ["m4b", "mp3"])
+
+    assert selection.audio == (Path(f"{stem}.m4b"),)
+    assert set(selection.sidecars) == {Path("cover.jpg")} | (
+        {Path(f"{stem}.cue")} if cue else set()
+    )
+
+
+@pytest.mark.parametrize(
     "filenames",
     [
         ["01 - Dune.m4b", "02 - Dune Messiah.m4b"],
